@@ -1,0 +1,99 @@
+ReplicatedStorage
+ └── TeleportEvent (RemoteEvent)
+
+StarterPlayer
+ └── StarterPlayerScripts
+     └── TeleportGui.lua (LocalScript)
+
+ServerScriptService
+ └── TeleportServer.lua (Script)
+
+-----------------------sever----------------------- TELEPORT SERVER (FE)
+-- Script
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local event = ReplicatedStorage:WaitForChild("TeleportEvent")
+
+local OFFSET = 5 -- studs
+local STEP_TIME = 0.01 -- mínimo estável
+local DURATION = 20 -- segundos
+
+local running = {}
+
+event.OnServerEvent:Connect(function(player)
+	if running[player] then return end
+	running[player] = true
+
+	local character = player.Character
+	if not character then
+		running[player] = nil
+		return
+	end
+
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		running[player] = nil
+		return
+	end
+
+	local startTime = tick()
+
+	while tick() - startTime < DURATION do
+		if not hrp.Parent then break end
+
+		local originalCFrame = hrp.CFrame
+
+		-- ESQUERDA
+		hrp.CFrame = originalCFrame * CFrame.new(-OFFSET, 0, 0)
+		task.wait(STEP_TIME)
+
+		-- VOLTA
+		hrp.CFrame = originalCFrame
+		task.wait(STEP_TIME)
+
+		-- DIREITA
+		hrp.CFrame = originalCFrame * CFrame.new(OFFSET, 0, 0)
+		task.wait(STEP_TIME)
+
+		-- VOLTA
+		hrp.CFrame = originalCFrame
+		task.wait(STEP_TIME)
+	end
+
+	running[player] = nil
+end)
+
+-------------------GUI--------------------
+
+-- TELEPORT GUI (MOBILE)
+-- LocalScript
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local event = ReplicatedStorage:WaitForChild("TeleportEvent")
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "TeleportGui"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 140, 0, 50)
+button.Position = UDim2.new(1, -170, 1, -160) -- acima do botão de pulo
+button.Text = "TELEPORT"
+button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.TextScaled = true
+button.BorderSizePixel = 0
+button.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = button
+
+button.MouseButton1Click:Connect(function()
+	event:FireServer()
+end)
